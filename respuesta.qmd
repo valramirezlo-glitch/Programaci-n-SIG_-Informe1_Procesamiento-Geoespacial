@@ -1,0 +1,102 @@
+---
+title: "Informe 1: Evaluación Comparativa de Procesamiento Geoespacial"
+author: " Valentina Ramírez (valramirezlo)"
+date: "24 de febrero del 2026"
+format:
+  html:
+    toc: true
+    number-sections: true
+    theme: cosmo
+  pdf:
+    toc: true
+    toc-title: "Contenido"
+    number-sections: true
+    documentclass: scrreprt
+    geometry:
+      - top=25mm
+      - left=25mm
+      - right=25mm
+      - bottom=25mm
+---
+# Introducción
+Esta entrega está conformada por tres partes. En la parte A, se ejecutaron cuatro notebooks en **JupyterLab** cada uno utilizando un motor/lenguaje diferente para procesar una imágen raster. Los motores evaluados fueron |terra| y |stars|con el lenguaje de **R**, |rasterio| con **Python** y |Raster.jl| con **Julia**. En la parte B se ejecutó el mismo script de la parte A, pero en el entorno de **Visual Studio Code**. Por último, la parte C fue similares a las anteriores, pero en **Windows PowerShell**. 
+
+# Parte A — Ejecución en JupyterLab
+El procesamiento de la imágen raster consitió en los siguientes pasos:
+-Leer el raster.
+-Multiplicar los valores por 1.5.
+-Calcular la media global del raster resultante.
+-Reportar el **tiempo total** de ejecución. 
+
+A continuación, se presentan los tiempos obtenidos:
+
+| Notebook                        | Motor/Lenguaje     | Tiempo (segundos) | Observación                          |
+|---------------------------------|--------------------|-------------------|--------------------------------------------|
+| 01_benchmark_terra              | R (terra)          | 36,71             | Fue el más lento. Sin embargo, fue uno de los más completos en su manejo.                 |
+| 02_benchmark_stars              | R (stars)          | 2,59             | Resaltó por ser el más eficiente, en operaciones simples.                  |
+| 03_benchmark_rasterio           | Python             | 16,82             | Segundo más rápido, se vió beneficiado por operaciones vectoriales en NumPy.          |
+| 04_benchmark_rasters_julia      | Julia              | 29,67             | Presentó un buen uso multihilio. |stars| y |rasterio|, supone ser un buen motor para operaciones más complejas.
+|
+
+Los tiempos varían según la máquina utilizada (RAM, CPU) y el tamaño del raster. 
+
+# Parte B - Ejecución en Visual Studio Code 
+El proceso fue satisfactorio para los motores |stars|,|terra| y |rasterio|; sin embargo, no se logró ejecutar |Raster.jl|. Al abrir un archivo `.jl` en VS Code y tratar de ejecutar código (Shift + Enter), aparece el siguiente mensaje en la esquina inferior izquierda:
+
+> Error while communicating with the LS. Check Output > Julia Language Server for additional information.
+
+Y en el panel **Output > Julia Language Server** se queda atascado.
+
+A continuación, se representa en una tabla los resultados obtenidos para los demás motores:
+
+| Notebook                        | Motor/Lenguaje                                      | Tiempo (segundos) | Observación                                          |
+|---------------------------------|-----------------------------------------------------|-------------------|------------------------------------------------------------|
+| benchmark_terra.r               | R: **terra**                                  | **1.74**          | **Más rápido** – backend optimizado en C++.       |
+| benchmark_star.r                | R: **stars**                           | **6.35**          | Tiempo intermedio, usa integración con Python.              |
+| benchmark_rasterio.py           | Python: **rasterio**  | **57.00**         | Más lento.   |
+
+# Parte C - Ejecución desde el Terminal de Windows (PowerShell)
+A continuación, la siguiente tabla resume los resultados obtenidos en los cuatro motores desde la terminal de Windows (PowerShell). La opción 1 fue la utilizada, entrando al intérprete.
+
+| Notebook                        | Motor/Lenguaje                                      | Tiempo (segundos) | Observación                                          |
+|---------------------------------|-----------------------------------------------------|-------------------|------------------------------------------------------------|
+| benchmark_terra.R               | R: **terra** (C++)                                  | **1.52**          | **El más rápido**.   |
+| benchmark_stars.R               | R: **stars** (Python/C++)                           | **3.70**          | Tiempo intermedio.             |
+| benchmark_rasterio.py           | Python: **rasterio**   | **53.33**         | Más lento.   |
+| benchmark_rasters.jl            | Julia: **Rasters**                       | **54.54**         | Muy similar a rasterio.                 |
+
+# Conclusiones
+Los resultados obtenidos al ejecutar los mismos benchmarks en las tres interfaces (Windows PowerShell, Visual Studio Code y JupyterLab) mostraron variaciones notables, aunque con patrones consistentes en algunos casos.
+
+## Rendimiento en PowerShell y Visual Studio Code
+En estas dos interfaces, los tiempos fueron **similares** entre sí, lo que sugiere resultados relativamente comparables.
+
+- El motor **terra** (R) fue **el más rápido** en ambos casos (~1.52–1.74 segundos), destacándose por su capacidad de procesamiento ráster y uso eficiente de memoria.
+- Le siguió **stars** (R), con tiempos intermedios (~3.70–6.35 segundos).  
+- Los motores **rasterio** (Python) y **Rasters.jl** (Julia) presentaron tiempos significativamente mayores (~53,33–57,00 segundos), siendo el de Julia el que registró el valor más alto en la mayoría de las mediciones.  
+
+## Rendimiento en JupyterLab
+En JupyterLab se observó un comportamiento **distinto**:  
+
+- **stars** resultó ser el más rápido, seguido de **rasterio**, luego **Rasters.jl**, **terra** fue el más lento.
+
+# Preguntas de análisis 
+
+## Entorno de ejecución
+Aunque los tiempos varían según la interfaz, el patrón más común se observa en entornos de **ejecución directa** (PowerShell/Docker y VS Code): **terra** es superior por amplio margen para esta tarea específica (lectura de una banda ráster + multiplicación escalar + cálculo de media).  
+
+Los resultados en JupyterLab pueden deberse al entorno interactivo, ya que pueden distorsionar el rendimiento de los motores.
+
+Para tareas de procesamiento ráster de alto rendimiento en entornos reproducibles y productivos, **terra** (R) se posiciona como la opción más eficiente entre las evaluadas, mientras que rasterio y Rasters.jl muestran un rendimiento más cercano entre sí, pero inferior en este caso.
+
+## Abstracción en la práctica
+El costo de abstracciones se hizo más visible en los motores que prorizan comodidad y generalidad sobre el rendimiento como tal. 
+En los timepos observados, terra muestra el menor tiempo debido a su diseño de bajo nivel y las optimizaciones que tiene en C++, no realiza abstracciones pesadas inecesairas. Particularmente stars, presentó más overhead, posiblemente por los procesos o valores adicionales que ofrece, tales como, compatibilidad con arrays multidimensionales, rotaciones etc. En cambio, rasterio y Rasters.jl tardan más en sus abstracciones debido a su robustez, lo que se traduce en un mayor costo en la solución de tareas sencillas. 
+
+## Julia y el costo de compilación (Warm-up)
+El efecto de warm-up se notó más en JupyterLab, una vez "calentada" fue más rápido la ejecución de operaciones, esto se reflejó en un tiempo menor en comparación con los otros entornos. 
+
+## Elección informada 
+Mantendría a terra como el "Titan", para una emergencia ambiental real. Esto se debe a que ofrece, un rendimiento consistente en todos los entornos estudiados. 
+En casos de emergencia, le reproducibilidad y velocidad de ejecución en entornos como Windows PowerShell es más improtante que la interactividad de Jupyter o Visual Studio Code.
+
